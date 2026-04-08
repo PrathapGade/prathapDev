@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240">
+  <rect width="640" height="240" fill="#312e81"/>
+  <rect x="0" y="0" width="640" height="6" fill="#a5b4fc"/>
+  <text x="320" y="110" text-anchor="middle" fill="#eef2ff" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Student lending</text>
+  <text x="320" y="155" text-anchor="middle" fill="#c7d2fe" font-family="system-ui,sans-serif" font-size="15">Eligibility � docs � next steps</text>
+</svg>

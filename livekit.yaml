@@ -1,0 +1,19 @@
+# Local LiveKit server — mount into the official image (see docker-compose.yml).
+# Match LIVEKIT_API_KEY / LIVEKIT_API_SECRET in backend/.env to the keys block below.
+
+port: 7880
+bind_addresses:
+  - ""
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50200
+  use_external_ip: false
+
+keys:
+  devkey: "0123456789abcdefghijklmnopqrstuvwxyzABCDEF" # >= 32 chars; change in production
+
+logging:
+  json: false
+  level: info

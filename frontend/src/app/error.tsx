@@ -1,0 +1,40 @@
+'use client';
+
+import { useEffect } from 'react';
+import Link from 'next/link';
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  return (
+    <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center gap-6 px-4 py-16 text-center">
+      <div>
+        <h1 className="font-serif text-2xl font-semibold text-zinc-900">Something went wrong</h1>
+        <p className="mt-2 text-sm text-zinc-600">An unexpected error occurred. You can try again or return home.</p>
+        {process.env.NODE_ENV === 'development' && error.message ? (
+          <pre className="mt-4 max-h-32 overflow-auto rounded-lg bg-zinc-100 p-3 text-left text-xs text-zinc-700">{error.message}</pre>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => reset()}
+          className="rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90"
+        >
+          Try again
+        </button>
+        <Link href="/" className="rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50">
+          Home
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Tenant">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f3d3e"/>
+      <stop offset="100%" style="stop-color:#1b4d4f"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="24" fill="url(#g)"/>
+  <text x="100" y="118" text-anchor="middle" fill="#c9a227" font-family="system-ui,sans-serif" font-size="52" font-weight="700">WF</text>
+</svg>

@@ -1,0 +1,41 @@
+/* ExpoVerse-inspired spatial route — scoped under .expoverse-spatial */
+
+.expoverse-spatial {
+  --ev-bg: #07090f;
+  --ev-surface: #0d1117;
+  --ev-surface2: #111827;
+  --ev-border: rgba(255, 255, 255, 0.08);
+  --ev-border2: rgba(255, 255, 255, 0.15);
+  --ev-accent: #c4b5fd;
+  --ev-accent2: #818cf8;
+  --ev-teal: #22d3ee;
+  --ev-text: #f0f4ff;
+  --ev-muted: #6b7a99;
+  --ev-glass: rgba(13, 17, 23, 0.92);
+}
+
+.expoverse-spatial .spatial-venue-root {
+  background: var(--ev-bg) !important;
+  color: var(--ev-text);
+}
+
+.expoverse-spatial .spatial-venue-root > header {
+  border-color: var(--ev-border);
+  background: linear-gradient(180deg, rgba(7, 9, 15, 0.96) 0%, rgba(7, 9, 15, 0.82) 100%);
+  backdrop-filter: blur(16px);
+}
+
+.expoverse-spatial .spatial-compass-needle {
+  transform-origin: 24px 24px;
+  animation: ev-compass-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ev-compass-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
