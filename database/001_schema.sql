@@ -427,6 +427,8 @@ CREATE TABLE sessions (
   join_link VARCHAR(2048) NULL,
   backup_join_link VARCHAR(2048) NULL,
   join_instructions TEXT NULL,
+  webinar_invite_url VARCHAR(2048) NULL,
+  pre_recording_webinar_url VARCHAR(2048) NULL,
   session_status VARCHAR(32) NOT NULL DEFAULT 'SCHEDULED',
   max_attendees INT NULL,
   is_featured TINYINT(1) NOT NULL DEFAULT 0,

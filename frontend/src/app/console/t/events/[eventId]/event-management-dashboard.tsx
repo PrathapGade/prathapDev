@@ -745,12 +745,224 @@ type SessionRow = {
   session_type: string;
   start_datetime: string;
   end_datetime: string;
+  timezone?: string | null;
   zone_id: number | null;
   room_id: number | null;
   booth_id: number | null;
+  join_type?: string | null;
+  join_instructions?: string | null;
   short_description?: string | null;
+  long_description?: string | null;
+  speaker_label?: string | null;
+  webinar_invite_url?: string | null;
+  pre_recording_webinar_url?: string | null;
+  is_featured?: number | boolean | null;
   config_json?: unknown;
 };
+
+function truncateMiddle(s: string, max = 40): string {
+  if (s.length <= max) return s;
+  const keep = max - 3;
+  const head = Math.ceil(keep / 2);
+  const tail = Math.floor(keep / 2);
+  return `${s.slice(0, head)}…${s.slice(-tail)}`;
+}
+
+function SessionFormModal({
+  title,
+  initial,
+  zones,
+  rooms,
+  booths,
+  onClose,
+  onSubmit,
+  submitting,
+}: {
+  title: string;
+  initial?: SessionRow;
+  zones: ZoneRow[];
+  rooms: { id: number; name: string }[];
+  booths: BoothRow[];
+  onClose: () => void;
+  onSubmit: (body: Record<string, unknown>) => void;
+  submitting: boolean;
+}) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const z = fd.get('zoneId');
+          const r = fd.get('roomId');
+          const b = fd.get('boothId');
+          const body: Record<string, unknown> = {
+            title: String(fd.get('title') || ''),
+            slug: String(fd.get('slug') || ''),
+            sessionType: String(fd.get('sessionType') || 'WEBINAR'),
+            startDatetime: String(fd.get('startDatetime') || ''),
+            endDatetime: String(fd.get('endDatetime') || ''),
+            timezone: String(fd.get('timezone') || 'Asia/Kolkata'),
+            zoneId: z && String(z) !== '' ? Number(z) : null,
+            roomId: r && String(r) !== '' ? Number(r) : null,
+            boothId: b && String(b) !== '' ? Number(b) : null,
+            shortDescription: String(fd.get('shortDescription') || '') || undefined,
+            longDescription: String(fd.get('longDescription') || '') || undefined,
+            speakerLabel: String(fd.get('speakerLabel') || '') || undefined,
+            joinType: String(fd.get('joinType') || 'PLATFORM_LIVE'),
+            joinInstructions: String(fd.get('joinInstructions') || '') || undefined,
+            webinarInviteUrl: String(fd.get('webinarInviteUrl') || '').trim() || null,
+            preRecordingWebinarUrl: String(fd.get('preRecordingWebinarUrl') || '').trim() || null,
+            isFeatured: fd.get('isFeatured') === 'on' || fd.get('isFeatured') === 'true',
+          };
+          onSubmit(body);
+        }}
+      >
+        <div>
+          <label className={lbl}>Title</label>
+          <input className={field} name="title" required defaultValue={initial?.title} />
+        </div>
+        <div>
+          <label className={lbl}>Slug</label>
+          <input className={field} name="slug" required defaultValue={initial?.slug} />
+        </div>
+        <div>
+          <label className={lbl}>Session type</label>
+          <input className={field} name="sessionType" defaultValue={initial?.session_type ?? 'WEBINAR'} />
+        </div>
+        <div>
+          <label className={lbl}>Start (ISO or MySQL datetime)</label>
+          <input
+            className={field}
+            name="startDatetime"
+            required
+            placeholder="2026-04-10T10:00:00"
+            defaultValue={
+              initial?.start_datetime
+                ? String(initial.start_datetime).replace(' ', 'T').replace(/\.\d{3}Z?$/, '')
+                : undefined
+            }
+          />
+        </div>
+        <div>
+          <label className={lbl}>End (ISO or MySQL datetime)</label>
+          <input
+            className={field}
+            name="endDatetime"
+            required
+            placeholder="2026-04-10T11:00:00"
+            defaultValue={
+              initial?.end_datetime
+                ? String(initial.end_datetime).replace(' ', 'T').replace(/\.\d{3}Z?$/, '')
+                : undefined
+            }
+          />
+        </div>
+        <div>
+          <label className={lbl}>Timezone</label>
+          <input className={field} name="timezone" defaultValue={initial?.timezone ?? 'Asia/Kolkata'} />
+        </div>
+        <div>
+          <label className={lbl}>Join type</label>
+          <select className={field} name="joinType" defaultValue={initial?.join_type ?? 'PLATFORM_LIVE'}>
+            <option value="PLATFORM_LIVE">PLATFORM_LIVE</option>
+            <option value="INFO_ONLY">INFO_ONLY</option>
+          </select>
+        </div>
+        <div>
+          <label className={lbl}>Webinar invite URL</label>
+          <input
+            className={field}
+            name="webinarInviteUrl"
+            type="text"
+            placeholder="https://…"
+            defaultValue={initial?.webinar_invite_url ?? ''}
+          />
+        </div>
+        <div>
+          <label className={lbl}>Pre-recording webinar URL</label>
+          <input
+            className={field}
+            name="preRecordingWebinarUrl"
+            type="text"
+            placeholder="https://…"
+            defaultValue={initial?.pre_recording_webinar_url ?? ''}
+          />
+        </div>
+        <div>
+          <label className={lbl}>Join instructions</label>
+          <textarea className={field} name="joinInstructions" rows={2} defaultValue={initial?.join_instructions ?? ''} />
+        </div>
+        <div>
+          <label className={lbl}>Speaker label</label>
+          <input className={field} name="speakerLabel" defaultValue={initial?.speaker_label ?? ''} />
+        </div>
+        <div>
+          <label className={lbl}>Short description</label>
+          <input className={field} name="shortDescription" defaultValue={initial?.short_description ?? ''} />
+        </div>
+        <div>
+          <label className={lbl}>Long description</label>
+          <textarea className={field} name="longDescription" rows={3} defaultValue={initial?.long_description ?? ''} />
+        </div>
+        <div>
+          <label className={lbl}>Zone</label>
+          <select className={field} name="zoneId" defaultValue={initial?.zone_id ?? ''}>
+            <option value="">—</option>
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={lbl}>Room</label>
+          <select className={field} name="roomId" defaultValue={initial?.room_id ?? ''}>
+            <option value="">—</option>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={lbl}>Booth</label>
+          <select className={field} name="boothId" defaultValue={initial?.booth_id ?? ''}>
+            <option value="">—</option>
+            {booths.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="isFeatured"
+            id="sessionFeatured"
+            defaultChecked={Boolean(initial?.is_featured)}
+            value="true"
+          />
+          <label htmlFor="sessionFeatured" className={lbl}>
+            Featured session
+          </label>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : initial ? 'Save' : 'Create'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 function SessionsPanel({ base, auth, qc }: { base: string; auth: object; qc: ReturnType<typeof useQueryClient> }) {
   const q = useQuery({ queryKey: ['sessions', base], queryFn: () => apiFetch<SessionRow[]>(`${base}/sessions`, auth) });
@@ -764,7 +976,19 @@ function SessionsPanel({ base, auth, qc }: { base: string; auth: object; qc: Ret
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions', base] }),
   });
 
-  const [open, setOpen] = useState(false);
+  const updateM = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) =>
+      apiFetch(`${base}/sessions/${id}`, { ...auth, method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions', base] }),
+  });
+
+  const deleteM = useMutation({
+    mutationFn: (id: number) => apiFetch(`${base}/sessions/${id}`, { ...auth, method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions', base] }),
+  });
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [edit, setEdit] = useState<SessionRow | null>(null);
 
   if (q.isError) {
     return (
@@ -773,7 +997,9 @@ function SessionsPanel({ base, auth, qc }: { base: string; auth: object; qc: Ret
       </p>
     );
   }
-  if (q.isLoading) return <p className="text-sm text-zinc-600">Loading sessions…</p>;
+  if (q.isLoading || zonesQ.isLoading || roomsQ.isLoading || boothsQ.isLoading) {
+    return <p className="text-sm text-zinc-600">Loading sessions…</p>;
+  }
 
   const zones = zonesQ.data ?? [];
   const rooms = roomsQ.data ?? [];
@@ -781,125 +1007,92 @@ function SessionsPanel({ base, auth, qc }: { base: string; auth: object; qc: Ret
 
   return (
     <div className="space-y-4">
-      <Button type="button" onClick={() => setOpen(true)}>
+      <Button type="button" onClick={() => setCreateOpen(true)}>
         New session
       </Button>
-      {createM.error && <p className="text-sm text-red-700">{errLabel(createM.error)}</p>}
+      {(createM.error || updateM.error || deleteM.error) && (
+        <p className="text-sm text-red-700">{errLabel(createM.error ?? updateM.error ?? deleteM.error)}</p>
+      )}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="border-b border-zinc-200 bg-zinc-50/80 text-xs font-medium uppercase tracking-wide text-zinc-500">
             <tr>
               <th className="px-3 py-2">Title</th>
               <th className="px-3 py-2">Type</th>
               <th className="px-3 py-2">Start</th>
               <th className="px-3 py-2">End</th>
+              <th className="px-3 py-2">Invite URL</th>
+              <th className="px-3 py-2">Pre-recording</th>
+              <th className="px-3 py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {q.data!.map((s) => (
+            {(q.data ?? []).map((s) => (
               <tr key={s.id} className="border-b border-zinc-100">
                 <td className="px-3 py-2 font-medium text-zinc-900">{s.title}</td>
                 <td className="px-3 py-2 text-zinc-600">{s.session_type}</td>
                 <td className="px-3 py-2 text-zinc-600">{new Date(s.start_datetime).toLocaleString()}</td>
                 <td className="px-3 py-2 text-zinc-600">{new Date(s.end_datetime).toLocaleString()}</td>
+                <td className="max-w-[200px] truncate px-3 py-2 text-zinc-600" title={s.webinar_invite_url ?? undefined}>
+                  {s.webinar_invite_url ? (
+                    <a href={s.webinar_invite_url} className="text-blue-700 underline" target="_blank" rel="noreferrer">
+                      {truncateMiddle(s.webinar_invite_url)}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="max-w-[200px] truncate px-3 py-2 text-zinc-600" title={s.pre_recording_webinar_url ?? undefined}>
+                  {s.pre_recording_webinar_url ? (
+                    <a href={s.pre_recording_webinar_url} className="text-blue-700 underline" target="_blank" rel="noreferrer">
+                      {truncateMiddle(s.pre_recording_webinar_url)}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="px-3 py-2">
+                  <Button type="button" variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEdit(s)}>
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="px-2 py-1 text-xs text-red-700"
+                    onClick={() => {
+                      if (confirm('Delete this session?')) deleteM.mutate(s.id);
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {open && (
-        <Modal title="Create session" onClose={() => setOpen(false)}>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              const z = fd.get('zoneId');
-              const r = fd.get('roomId');
-              const b = fd.get('boothId');
-              createM.mutate(
-                {
-                  title: String(fd.get('title')),
-                  slug: String(fd.get('slug')),
-                  sessionType: String(fd.get('sessionType') || 'WEBINAR'),
-                  startDatetime: String(fd.get('startDatetime')),
-                  endDatetime: String(fd.get('endDatetime')),
-                  timezone: String(fd.get('timezone') || 'Asia/Kolkata'),
-                  zoneId: z && String(z) !== '' ? Number(z) : null,
-                  roomId: r && String(r) !== '' ? Number(r) : null,
-                  boothId: b && String(b) !== '' ? Number(b) : null,
-                },
-                { onSuccess: () => setOpen(false) }
-              );
-            }}
-          >
-            <div>
-              <label className={lbl}>Title</label>
-              <input className={field} name="title" required />
-            </div>
-            <div>
-              <label className={lbl}>Slug</label>
-              <input className={field} name="slug" required />
-            </div>
-            <div>
-              <label className={lbl}>Session type</label>
-              <input className={field} name="sessionType" defaultValue="WEBINAR" />
-            </div>
-            <div>
-              <label className={lbl}>Start (ISO)</label>
-              <input className={field} name="startDatetime" required placeholder="2026-04-10T10:00:00" />
-            </div>
-            <div>
-              <label className={lbl}>End (ISO)</label>
-              <input className={field} name="endDatetime" required placeholder="2026-04-10T11:00:00" />
-            </div>
-            <div>
-              <label className={lbl}>Timezone</label>
-              <input className={field} name="timezone" defaultValue="Asia/Kolkata" />
-            </div>
-            <div>
-              <label className={lbl}>Zone</label>
-              <select className={field} name="zoneId">
-                <option value="">—</option>
-                {zones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={lbl}>Room</label>
-              <select className={field} name="roomId">
-                <option value="">—</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={lbl}>Booth</label>
-              <select className={field} name="boothId">
-                <option value="">—</option>
-                {booths.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={createM.isPending}>
-                Create
-              </Button>
-            </div>
-          </form>
-        </Modal>
+      {createOpen && (
+        <SessionFormModal
+          title="Create session"
+          zones={zones}
+          rooms={rooms}
+          booths={booths}
+          onClose={() => setCreateOpen(false)}
+          submitting={createM.isPending}
+          onSubmit={(body) => createM.mutate(body, { onSuccess: () => setCreateOpen(false) })}
+        />
+      )}
+      {edit && (
+        <SessionFormModal
+          title="Edit session"
+          initial={edit}
+          zones={zones}
+          rooms={rooms}
+          booths={booths}
+          onClose={() => setEdit(null)}
+          submitting={updateM.isPending}
+          onSubmit={(body) => updateM.mutate({ id: edit.id, body }, { onSuccess: () => setEdit(null) })}
+        />
       )}
     </div>
   );

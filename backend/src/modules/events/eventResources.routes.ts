@@ -33,6 +33,18 @@ const joinFields = z.object({
   moderatorPhone: z.string().optional().nullable(),
 });
 
+/** Optional URL / empty string → stored as NULL when empty */
+const sessionWebinarUrlFields = z.object({
+  webinarInviteUrl: z.string().max(2048).optional().nullable(),
+  preRecordingWebinarUrl: z.string().max(2048).optional().nullable(),
+});
+
+function normalizeOptionalUrl(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  const t = String(v).trim();
+  return t === '' ? null : t;
+}
+
 type JoinBody = z.infer<typeof joinFields>;
 type BoothCreateBody = {
   zoneId: number;
@@ -550,11 +562,16 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           configJson: configJsonSchema,
         })
         .merge(joinFields)
+        .merge(sessionWebinarUrlFields)
     ),
     asyncHandler(async (req, res) => {
       const tid = req.tenantId!;
       const eid = req.eventId!;
-      const b = req.body as SessionCreateBody & { configJson?: Record<string, unknown> | null };
+      const b = req.body as SessionCreateBody & {
+        configJson?: Record<string, unknown> | null;
+        webinarInviteUrl?: string | null;
+        preRecordingWebinarUrl?: string | null;
+      };
       const uuid = randomUUID();
       const cfg =
         'configJson' in b && b.configJson !== undefined
@@ -564,8 +581,8 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           : null;
       const [h] = await pool.execute<ResultSetHeader>(
         `INSERT INTO sessions (uuid, tenant_id, event_id, zone_id, room_id, booth_id, title, slug, session_type, short_description, long_description, speaker_label,
-          start_datetime, end_datetime, timezone, join_type, join_link, backup_join_link, join_instructions, sort_order, is_featured, config_json, session_status, status, created_by)
-         VALUES (:uuid, :tid, :eid, :zid, :rid, :bid, :title, :slug, :stt, :sd, :ld, :sl, :sdt, :edt, :tz, :jt, :jl, :bj, :ji, :so, :feat, CAST(:cfg AS JSON), 'SCHEDULED', 'ACTIVE', :cb)`,
+          start_datetime, end_datetime, timezone, join_type, join_link, backup_join_link, join_instructions, webinar_invite_url, pre_recording_webinar_url, sort_order, is_featured, config_json, session_status, status, created_by)
+         VALUES (:uuid, :tid, :eid, :zid, :rid, :bid, :title, :slug, :stt, :sd, :ld, :sl, :sdt, :edt, :tz, :jt, :jl, :bj, :ji, :wiu, :pru, :so, :feat, CAST(:cfg AS JSON), 'SCHEDULED', 'ACTIVE', :cb)`,
         {
           uuid,
           tid,
@@ -586,6 +603,8 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           jl: null,
           bj: null,
           ji: b.joinInstructions ?? null,
+          wiu: normalizeOptionalUrl(b.webinarInviteUrl),
+          pru: normalizeOptionalUrl(b.preRecordingWebinarUrl),
           so: b.sortOrder ?? 0,
           feat: b.isFeatured ? 1 : 0,
           cfg,
@@ -634,12 +653,15 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           configJson: configJsonSchema,
         })
         .merge(joinFields)
+        .merge(sessionWebinarUrlFields)
         .partial()
     ),
     asyncHandler(async (req, res) => {
       const eid = req.eventId!;
       const sid = Number(req.params.sessionId);
       const b = req.body as Record<string, unknown>;
+      const wiuSet = Object.prototype.hasOwnProperty.call(b, 'webinarInviteUrl') ? 1 : 0;
+      const pruSet = Object.prototype.hasOwnProperty.call(b, 'preRecordingWebinarUrl') ? 1 : 0;
       const cfgSet = 'configJson' in b ? 1 : 0;
       const cfgNull = 'configJson' in b && b.configJson === null ? 1 : 0;
       const cfgJson =
@@ -653,6 +675,8 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           short_description = COALESCE(:sd, short_description), long_description = COALESCE(:ld, long_description), speaker_label = COALESCE(:sl, speaker_label),
           start_datetime = COALESCE(:sdt, start_datetime), end_datetime = COALESCE(:edt, end_datetime), timezone = COALESCE(:tz, timezone),
           join_type = COALESCE(:jt, join_type), join_instructions = COALESCE(:ji, join_instructions),
+          webinar_invite_url = IF(:wiuSet = 1, :wiu, webinar_invite_url),
+          pre_recording_webinar_url = IF(:pruSet = 1, :pru, pre_recording_webinar_url),
           sort_order = COALESCE(:so, sort_order), is_featured = COALESCE(:feat, is_featured),
           config_json = IF(:cfgSet = 1, IF(:cfgNull = 1, NULL, CAST(:cfgJson AS JSON)), config_json),
           updated_by = :ub
@@ -674,6 +698,10 @@ export function createEventResourcesRouter(env: Env, pool: DbPool): Router {
           tz: (b.timezone as string) ?? null,
           jt: (b.joinType as string) ?? null,
           ji: (b.joinInstructions as string) ?? null,
+          wiuSet,
+          wiu: wiuSet ? normalizeOptionalUrl(b.webinarInviteUrl) : null,
+          pruSet,
+          pru: pruSet ? normalizeOptionalUrl(b.preRecordingWebinarUrl) : null,
           so: (b.sortOrder as number) ?? null,
           feat: b.isFeatured === undefined ? null : b.isFeatured ? 1 : 0,
           cfgSet,
